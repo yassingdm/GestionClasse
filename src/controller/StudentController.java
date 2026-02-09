@@ -14,81 +14,57 @@ public class StudentController {
     public StudentController(Classe classe, StudentManagementView view) {
         this.classe = classe;
         this.view = view;
+        this.view.setAddListener(e -> ajouterEtudiant());
+        this.view.setUpdateListener(e -> modifierEtudiant());
+        this.view.setDeleteListener(e -> supprimerEtudiant());
+        this.view.setRefreshListener(e -> refresh());
     }
 
-    public void gererEtudiants() {
-        boolean continuer = true;
-        while (continuer) {
-            view.afficherMenuGestionEtudiants();
-            int choix = view.lireChoix();
-
-            switch (choix) {
-                case 1:
-                    ajouterEtudiant();
-                    break;
-                case 2:
-                    afficherEtudiants();
-                    break;
-                case 3:
-                    modifierEtudiant();
-                    break;
-                case 4:
-                    supprimerEtudiant();
-                    break;
-                case 5:
-                    continuer = false;
-                    break;
-                default:
-                    view.afficherErreur("Option invalide. Veuillez réessayer.");
-            }
-        }
+    public void refresh() {
+        view.setStudents(classe.getEtudiants());
     }
 
     private void ajouterEtudiant() {
-        String[] infos = view.lireInfosEtudiant();
-        String nom = infos[0];
-        String prenom = infos[1];
-        String ageStr = infos[2];
+        String nom = view.getNomInput();
+        String prenom = view.getPrenomInput();
+        String ageStr = view.getAgeInput();
 
         if (nom.isEmpty() || prenom.isEmpty() || ageStr.isEmpty()) {
-            view.afficherErreur("Tous les champs sont obligatoires.");
+            view.showError("Tous les champs sont obligatoires.");
             return;
         }
 
         try {
             int age = Integer.parseInt(ageStr);
             if (age < 1 || age > 100) {
-                view.afficherErreur("L'âge doit être entre 1 et 100.");
+                view.showError("L'age doit etre entre 1 et 100.");
                 return;
             }
             classe.ajouterEtudiant(nom, prenom, age);
-            view.afficherSucces("Étudiant ajouté avec succès!");
+            view.showSuccess("Etudiant ajoute avec succes!");
+            view.clearForm();
+            refresh();
         } catch (NumberFormatException e) {
-            view.afficherErreur("L'âge doit être un nombre valide.");
+            view.showError("L'age doit etre un nombre valide.");
         }
     }
 
-    private void afficherEtudiants() {
-        view.afficherEtudiants(classe.getEtudiants());
-    }
-
     private void modifierEtudiant() {
-        int id = view.lireIdEtudiant();
+        int id = view.getSelectedStudentId();
         if (id < 0) {
-            view.afficherErreur("ID invalide.");
+            view.showError("Selectionnez un etudiant.");
             return;
         }
 
         Student etudiant = classe.getEtudiant(id);
         if (etudiant == null) {
-            view.afficherErreur("Étudiant non trouvé.");
+            view.showError("Etudiant non trouve.");
             return;
         }
 
-        String[] infos = view.lireInfosModification();
-        String nom = infos[0];
-        String prenom = infos[1];
-        String ageStr = infos[2];
+        String nom = view.getNomInput();
+        String prenom = view.getPrenomInput();
+        String ageStr = view.getAgeInput();
 
         boolean modifie = false;
 
@@ -106,35 +82,42 @@ public class StudentController {
             try {
                 int age = Integer.parseInt(ageStr);
                 if (age < 1 || age > 100) {
-                    view.afficherErreur("L'âge doit être entre 1 et 100.");
+                    view.showError("L'age doit etre entre 1 et 100.");
                     return;
                 }
                 etudiant.setAge(age);
                 modifie = true;
             } catch (NumberFormatException e) {
-                view.afficherErreur("L'âge doit être un nombre valide.");
+                view.showError("L'age doit etre un nombre valide.");
                 return;
             }
         }
 
         if (modifie) {
-            view.afficherSucces("Étudiant modifié avec succès!");
+            view.showSuccess("Etudiant modifie avec succes!");
+            view.clearForm();
+            refresh();
         } else {
-            view.afficherMessage("Aucune modification effectuée.");
+            view.showMessage("Aucune modification effectuee.");
         }
     }
 
     private void supprimerEtudiant() {
-        int id = view.lireIdEtudiant();
+        int id = view.getSelectedStudentId();
         if (id < 0) {
-            view.afficherErreur("ID invalide.");
+            view.showError("Selectionnez un etudiant.");
+            return;
+        }
+
+        if (!view.confirmAction("Supprimer cet etudiant ?")) {
             return;
         }
 
         if (classe.supprimerEtudiant(id)) {
-            view.afficherSucces("Étudiant supprimé avec succès!");
+            view.showSuccess("Etudiant supprime avec succes!");
+            refresh();
         } else {
-            view.afficherErreur("Étudiant non trouvé.");
+            view.showError("Etudiant non trouve.");
         }
     }
 }

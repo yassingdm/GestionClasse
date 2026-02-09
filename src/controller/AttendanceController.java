@@ -8,74 +8,55 @@ import view.AttendanceView;
  * Contrôleur pour la gestion de la présence
  */
 public class AttendanceController {
-    private Classe classe;
-    private AttendanceView view;
+    private final Classe classe;
+    private final AttendanceView view;
 
     public AttendanceController(Classe classe, AttendanceView view) {
         this.classe = classe;
         this.view = view;
+        this.view.setMarkPresentListener(e -> marquerPresence());
+        this.view.setMarkAbsentListener(e -> marquerAbsence());
+        this.view.setRefreshListener(e -> refresh());
     }
 
-    public void gererPresence() {
-        boolean continuer = true;
-        while (continuer) {
-            view.afficherMenuGestionPresence();
-            int choix = view.lireChoix();
-
-            switch (choix) {
-                case 1:
-                    marquerPresence();
-                    break;
-                case 2:
-                    marquerAbsence();
-                    break;
-                case 3:
-                    afficherRegistre();
-                    break;
-                case 4:
-                    continuer = false;
-                    break;
-                default:
-                    view.afficherErreur("Option invalide. Veuillez réessayer.");
-            }
-        }
+    public void refresh() {
+        view.setStudents(classe.getEtudiants());
+        view.setRegistre(classe.getEtudiants());
     }
 
     private void marquerPresence() {
-        int id = view.lireIdEtudiant();
+        int id = view.getSelectedStudentId();
         if (id < 0) {
-            view.afficherErreur("ID invalide.");
+            view.showError("Selectionnez un etudiant.");
             return;
         }
 
         Student etudiant = classe.getEtudiant(id);
         if (etudiant == null) {
-            view.afficherErreur("Étudiant non trouvé.");
+            view.showError("Etudiant non trouve.");
             return;
         }
 
         etudiant.marquerPresence();
-        view.afficherSucces("Présence marquée pour " + etudiant.getPrenom() + " " + etudiant.getNom());
+        view.showSuccess("Presence marquee pour " + etudiant.getPrenom() + " " + etudiant.getNom());
+        refresh();
     }
 
     private void marquerAbsence() {
-        int id = view.lireIdEtudiant();
+        int id = view.getSelectedStudentId();
         if (id < 0) {
-            view.afficherErreur("ID invalide.");
+            view.showError("Selectionnez un etudiant.");
             return;
         }
 
         Student etudiant = classe.getEtudiant(id);
         if (etudiant == null) {
-            view.afficherErreur("Étudiant non trouvé.");
+            view.showError("Etudiant non trouve.");
             return;
         }
 
         etudiant.marquerAbsence();
-        view.afficherSucces("Absence marquée pour " + etudiant.getPrenom() + " " + etudiant.getNom());
-    }
-
-    private void afficherRegistre() {
-        view.afficherRegistrePresence(classe.getEtudiants());
+        view.showSuccess("Absence marquee pour " + etudiant.getPrenom() + " " + etudiant.getNom());
+        refresh();
     }
 }

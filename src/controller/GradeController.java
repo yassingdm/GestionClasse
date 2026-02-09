@@ -14,85 +14,66 @@ public class GradeController {
     public GradeController(Classe classe, GradeManagementView view) {
         this.classe = classe;
         this.view = view;
+        this.view.setAddListener(e -> ajouterNote());
+        this.view.setShowNotesListener(e -> afficherNotesEtudiant());
+        this.view.setRefreshListener(e -> refresh());
     }
 
-    public void gererNotes() {
-        boolean continuer = true;
-        while (continuer) {
-            view.afficherMenuGestionNotes();
-            int choix = view.lireChoix();
-
-            switch (choix) {
-                case 1:
-                    ajouterNote();
-                    break;
-                case 2:
-                    afficherNotesEtudiant();
-                    break;
-                case 3:
-                    afficherMoyennes();
-                    break;
-                case 4:
-                    continuer = false;
-                    break;
-                default:
-                    view.afficherErreur("Option invalide. Veuillez réessayer.");
-            }
-        }
+    public void refresh() {
+        view.setStudents(classe.getEtudiants());
+        view.showMoyennes(classe.getEtudiants());
     }
 
     private void ajouterNote() {
-        int id = view.lireIdEtudiant();
+        int id = view.getSelectedStudentId();
         if (id < 0) {
-            view.afficherErreur("ID invalide.");
+            view.showError("Selectionnez un etudiant.");
             return;
         }
 
         Student etudiant = classe.getEtudiant(id);
         if (etudiant == null) {
-            view.afficherErreur("Étudiant non trouvé.");
+            view.showError("Etudiant non trouve.");
             return;
         }
 
-        String[] infos = view.lireInfosNote();
-        String matiere = infos[0];
-        String noteStr = infos[1];
+        String matiere = view.getMatiereInput();
+        String noteStr = view.getNoteInput();
 
         if (matiere.isEmpty() || noteStr.isEmpty()) {
-            view.afficherErreur("Tous les champs sont obligatoires.");
+            view.showError("Tous les champs sont obligatoires.");
             return;
         }
 
         try {
             double note = Double.parseDouble(noteStr);
             if (note < 0 || note > 20) {
-                view.afficherErreur("La note doit être entre 0 et 20.");
+                view.showError("La note doit etre entre 0 et 20.");
                 return;
             }
             etudiant.ajouterNote(matiere, note);
-            view.afficherSucces("Note ajoutée avec succès!");
+            view.showSuccess("Note ajoutee avec succes!");
+            view.clearForm();
+            view.showNotes(etudiant);
+            refresh();
         } catch (NumberFormatException e) {
-            view.afficherErreur("La note doit être un nombre valide.");
+            view.showError("La note doit etre un nombre valide.");
         }
     }
 
     private void afficherNotesEtudiant() {
-        int id = view.lireIdEtudiant();
+        int id = view.getSelectedStudentId();
         if (id < 0) {
-            view.afficherErreur("ID invalide.");
+            view.showError("Selectionnez un etudiant.");
             return;
         }
 
         Student etudiant = classe.getEtudiant(id);
         if (etudiant == null) {
-            view.afficherErreur("Étudiant non trouvé.");
+            view.showError("Etudiant non trouve.");
             return;
         }
 
-        view.afficherNotesEtudiant(etudiant);
-    }
-
-    private void afficherMoyennes() {
-        view.afficherMoyennes(classe.getEtudiants());
+        view.showNotes(etudiant);
     }
 }

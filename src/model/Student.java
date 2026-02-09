@@ -7,11 +7,11 @@ import java.util.Map;
  * Modèle représentant un étudiant
  */
 public class Student {
-    private int id;
+    private final int id;
     private String nom;
     private String prenom;
     private int age;
-    private Map<String, Double> notes;
+    private final Map<String, Double> notes;
     private int presences;
     private int absences;
 

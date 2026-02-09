@@ -2,12 +2,15 @@ package controller;
 
 import model.Classe;
 import view.*;
+import javax.swing.UIManager;
+import javax.swing.UnsupportedLookAndFeelException;
 
 /**
  * Contrôleur principal qui orchestre l'application
  */
 public class MainController {
     private Classe classe;
+    private MainFrame mainFrame;
     private MainMenuView mainMenuView;
     private StudentController studentController;
     private GradeController gradeController;
@@ -20,10 +23,11 @@ public class MainController {
 
         // Initialisation des vues
         mainMenuView = new MainMenuView();
-        StudentManagementView studentView = new StudentManagementView(mainMenuView.getScanner());
-        GradeManagementView gradeView = new GradeManagementView(mainMenuView.getScanner());
-        AttendanceView attendanceView = new AttendanceView(mainMenuView.getScanner());
+        StudentManagementView studentView = new StudentManagementView();
+        GradeManagementView gradeView = new GradeManagementView();
+        AttendanceView attendanceView = new AttendanceView();
         statisticsView = new StatisticsView();
+        mainFrame = new MainFrame(mainMenuView, studentView, gradeView, attendanceView, statisticsView);
 
         // Initialisation des contrôleurs
         studentController = new StudentController(classe, studentView);
@@ -32,53 +36,43 @@ public class MainController {
     }
 
     public void demarrer() {
-        afficherBienvenue();
-        
-        boolean continuer = true;
-        while (continuer) {
-            mainMenuView.afficherMenuPrincipal();
-            int choix = mainMenuView.lireChoix();
+        installerLookAndFeel();
 
-            switch (choix) {
-                case 1:
-                    studentController.gererEtudiants();
-                    break;
-                case 2:
-                    gradeController.gererNotes();
-                    break;
-                case 3:
-                    attendanceController.gererPresence();
-                    break;
-                case 4:
-                    statisticsView.afficherStatistiques(classe);
-                    mainMenuView.pause();
-                    break;
-                case 5:
-                    continuer = false;
-                    afficherAuRevoir();
-                    break;
-                default:
-                    mainMenuView.afficherErreur("Option invalide. Veuillez choisir entre 1 et 5.");
-            }
+        mainFrame.setNavigationActions(
+            e -> {
+                mainMenuView.updateSummary(classe);
+                mainFrame.showView(MainFrame.VIEW_HOME);
+            },
+            e -> {
+                studentController.refresh();
+                mainFrame.showView(MainFrame.VIEW_STUDENTS);
+            },
+            e -> {
+                gradeController.refresh();
+                mainFrame.showView(MainFrame.VIEW_GRADES);
+            },
+            e -> {
+                attendanceController.refresh();
+                mainFrame.showView(MainFrame.VIEW_ATTENDANCE);
+            },
+            e -> {
+                statisticsView.updateStatistics(classe);
+                mainFrame.showView(MainFrame.VIEW_STATS);
+            },
+            e -> mainFrame.demanderFermeture()
+        );
+
+        mainMenuView.updateSummary(classe);
+        mainFrame.showView(MainFrame.VIEW_HOME);
+        mainFrame.setVisible(true);
+    }
+
+    private void installerLookAndFeel() {
+        try {
+            UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
+        } catch (ClassNotFoundException | InstantiationException | IllegalAccessException
+                | UnsupportedLookAndFeelException e) {
+            // Fallback silencieux vers le Look & Feel par défaut
         }
-    }
-
-    private void afficherBienvenue() {
-        System.out.println("\n╔════════════════════════════════════════════╗");
-        System.out.println("║                                            ║");
-        System.out.println("║    Bienvenue dans GESTION DE CLASSE        ║");
-        System.out.println("║    Application MVC en Java                 ║");
-        System.out.println("║                                            ║");
-        System.out.println("╚════════════════════════════════════════════╝");
-    }
-
-    private void afficherAuRevoir() {
-        System.out.println("\n╔════════════════════════════════════════════╗");
-        System.out.println("║                                            ║");
-        System.out.println("║    Merci d'avoir utilisé                   ║");
-        System.out.println("║    GESTION DE CLASSE                       ║");
-        System.out.println("║    À bientôt!                              ║");
-        System.out.println("║                                            ║");
-        System.out.println("╚════════════════════════════════════════════╝\n");
     }
 }
